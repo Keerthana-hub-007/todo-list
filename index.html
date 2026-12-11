@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do List | Keerthana Ramesh</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --surface: #ffffff;
+      --text: #1d2433;
+      --muted: #4a5568;
+      --accent: #1f5fbf;
+      --border: #d9dee8;
+      --hover: #e9eef8;
+      --danger: #b42318;
+      --done: #718096;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .container {
+      width: min(640px, 92%);
+      margin: 40px auto;
+    }
+    h1 { font-size: 2rem; margin: 0 0 20px; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    #task-input {
+      flex: 1 1 260px;
+      min-height: 44px;
+      padding: 0 12px;
+      font: inherit;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    #task-input:focus-visible {
+      outline: 3px solid #f2b705;
+      outline-offset: 2px;
+    }
+    .btn {
+      min-height: 44px;
+      padding: 0 20px;
+      font: inherit;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--accent);
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:focus-visible,
+    .delete:focus-visible,
+    input[type="checkbox"]:focus-visible {
+      outline: 3px solid #f2b705;
+      outline-offset: 2px;
+    }
+    .status {
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 52px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .task input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .task-text {
+      flex: 1;
+      word-break: break-word;
+    }
+    .task.done .task-text {
+      text-decoration: line-through;
+      color: var(--done);
+    }
+    .delete {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      font: inherit;
+      color: var(--danger);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .delete:hover { background: var(--hover); }
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <h1>My To-Do List</h1>
+
+    <form id="task-form" class="add-row">
+      <label for="task-input" class="sr-only">New task</label>
+      <input type="text" id="task-input" placeholder="What do you need to do?" autocomplete="off" required>
+      <button type="submit" class="btn">Add task</button>
+    </form>
+
+    <p id="status" class="status"></p>
+    <ul id="task-list" class="task-list"></ul>
+    <p id="empty-message" class="empty">No tasks yet. Add one above.</p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'keerthana-todo-tasks';
+
+    const form = document.getElementById('task-form');
+    const input = document.getElementById('task-input');
+    const list = document.getElementById('task-list');
+    const emptyMessage = document.getElementById('empty-message');
+    const status = document.getElementById('status');
+
+    // Application state: one array holds every task
+    let tasks = loadTasks();
+
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function render() {
+      list.innerHTML = '';
+
+      tasks.forEach(function (task) {
+        const li = document.createElement('li');
+        li.className = 'task' + (task.done ? ' done' : '');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = task.done;
+        checkbox.setAttribute('aria-label', 'Mark "' + task.text + '" as complete');
+        checkbox.addEventListener('change', function () {
+          task.done = checkbox.checked;
+          saveTasks();
+          render();
+        });
+
+        const text = document.createElement('span');
+        text.className = 'task-text';
+        text.textContent = task.text;
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete';
+        deleteButton.textContent = 'Delete';
+        deleteButton.setAttribute('aria-label', 'Delete "' + task.text + '"');
+        deleteButton.addEventListener('click', function () {
+          tasks = tasks.filter(function (t) { return t.id !== task.id; });
+          saveTasks();
+          render();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        li.appendChild(deleteButton);
+        list.appendChild(li);
+      });
+
+      emptyMessage.hidden = tasks.length > 0;
+
+      const remaining = tasks.filter(function (t) { return !t.done; }).length;
+      status.textContent = tasks.length === 0
+        ? ''
+        : remaining + ' of ' + tasks.length + ' task' + (tasks.length === 1 ? '' : 's') + ' left';
+    }
+
+    // Runs on click of "Add task" and on pressing Enter in the input
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      const text = input.value.trim();
+      if (text === '') return;
+
+      tasks.push({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2),
+        text: text,
+        done: false
+      });
+
+      saveTasks();
+      render();
+      input.value = '';
+      input.focus();
+    });
+
+    render();
+  </script>
+
+</body>
+</html>
